@@ -393,8 +393,13 @@ def main():
         return
     
     # 设置路径
-    input_dir = Path("/root/data/code/debate_data_process/outputs/playlist")
-    output_dir = Path("/root/data/code/debate_data_process/outputs/cleaned_transcriptions")
+    output_config = config.get('output', {})
+    root_dir = output_config.get('root_dir', './outputs')
+    playlist_dir = output_config.get('playlist_dir', 'playlist')
+    cleaned_dir = output_config.get('cleaned_dir', 'cleaned_transcriptions')
+    
+    input_dir = Path(root_dir) / playlist_dir
+    output_dir = Path(root_dir) / cleaned_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     
     print(f"📁 输入目录: {input_dir}")
@@ -404,11 +409,11 @@ def main():
     try:
         api_config = config.get('api', {})
         ai_config = api_config.get('ai', {})
-        model_config = config.get('model', {})
+        llm_config = config.get('llm', {})
         model = ai_config.get('model_name') or os.environ.get('AI_MODEL_NAME') or 'deepseek-chat'
         client = get_llm_client(config)
         print(f"🤖 使用模型: {model}")
-        print(f"🔧 模型参数: temperature={model_config.get('llm_temperature', 0.1)}, max_tokens={model_config.get('max_tokens', 8192)}")
+        print(f"🔧 模型参数: temperature={llm_config.get('temperature', 0.1)}, max_tokens={llm_config.get('max_tokens', 8192)}")
     except Exception as e:
         print(f"❌ LLM客户端初始化失败: {e}")
         return
@@ -435,7 +440,7 @@ def main():
         print(f"📝 处理文件 {i}/{len(transcription_files)}")
         
         try:
-            if process_transcription_file(txt_file, output_dir, client, model, model_config):
+            if process_transcription_file(txt_file, output_dir, client, model, llm_config):
                 success_count += 1
         except Exception as e:
             print(f"❌ 处理文件 {i} 时出错: {e}")

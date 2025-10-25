@@ -12,12 +12,67 @@ api:
   # Tavily API Key
   tavily_api_key: "YOUR_TAVILY_API_KEY_HERE"
 
-# 模型配置
-model:
-  # LLM参数配置
-  llm_temperature: 0.1
-  max_tokens: 8192
-  top_p: 1.0
-  frequency_penalty: 0.0
-  presence_penalty: 0.0
-  timeout: 60  # 请求超时时间（秒）
+# 视频处理配置
+video:
+  # 默认视频URL
+  default_url: "https://www.bilibili.com/video/BV15M411t7zS/?vd_source=f887b960344295d58c371488afcc2338"
+  
+  # 视频下载配置
+  download:
+    format: "bv*+ba/b"  # 最佳视频+音频
+    output_dir: "./downloads"
+    timeout: 600  # 下载超时时间（秒）
+
+# 语音识别配置
+asr:
+  # FunASR模型配置
+  device: "cuda:0"  # GPU设备，请根据你的配置调整
+  batch_size_s: 300  # 批处理大小（秒）
+  hotword: "新国辩"  # 热词
+  
+  # 说话人分离配置
+  speaker_merging:
+    min_duration: 50.0  # 最小对话时长（秒）
+    max_duration: 300.0  # 最大对话时长（秒）
+
+# LLM配置
+llm:
+  temperature: 0.1  # 温度参数
+  max_tokens: 8192  # 最大token数
+  top_p: 1.0  # top_p参数
+  frequency_penalty: 0.0  # 频率惩罚
+  presence_penalty: 0.0  # 存在惩罚
+  timeout: 300  # 请求超时时间（秒）
+
+# 网络请求配置
+network:
+  # 请求超时时间
+  request_timeout: 30  # 网页请求超时（秒）
+  video_request_timeout: 10  # 视频标题请求超时（秒）
+  
+  # 请求头配置
+  headers:
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+    referer: "https://www.bilibili.com/"
+    accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+    accept_language: "zh-CN,zh;q=0.9,en;q=0.8"
+    accept_encoding: "gzip, deflate, br"
+    connection: "keep-alive"
+    upgrade_insecure_requests: "1"
+
+# 输出配置
+output:
+  # 输出根目录
+  root_dir: "./outputs"
+  
+  # 子目录
+  playlist_dir: "playlist"  # 转录文件目录
+  cleaned_dir: "cleaned_transcriptions"  # 清洗后文件目录
+
+# 其他配置
+misc:
+  # 下载间隔（秒）
+  download_delay: 3
+  
+  # 是否启用详细输出
+  verbose: true

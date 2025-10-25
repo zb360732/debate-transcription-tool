@@ -39,8 +39,24 @@ pip install yt-dlp funasr openai pyyaml requests
 
 2. 根据你的GPU配置调整设备设置：
    ```yaml
-   model:
+   asr:
      device: "cuda:0"  # 根据你的GPU配置调整
+   ```
+
+3. 调整说话人筛选参数：
+   ```yaml
+   asr:
+     speaker_merging:
+       min_duration: 50.0  # 最小对话时长（秒）
+       max_duration: 300.0  # 最大对话时长（秒）
+   ```
+
+4. 调整LLM参数：
+   ```yaml
+   llm:
+     temperature: 0.1  # 温度参数
+     max_tokens: 8192  # 最大token数
+     timeout: 60  # 请求超时时间（秒）
    ```
 
 ## 使用方法
@@ -81,19 +97,29 @@ python clean_transcription.py
 ## 配置参数
 
 ### 筛选阈值
-在 `process_playlist.py` 中可以调整对话筛选的时长阈值：
-```python
-# 合并连续说话人，只保留指定时长范围的对话
-merged_speakers = merge_consecutive_speakers(sentence_info, min_duration=50.0, max_duration=300.0)
+在 `config.yaml` 中可以调整对话筛选的时长阈值：
+```yaml
+asr:
+  speaker_merging:
+    min_duration: 50.0  # 最小对话时长（秒）
+    max_duration: 300.0  # 最大对话时长（秒）
 ```
 
 ### LLM参数
 在 `config.yaml` 中可以调整LLM的参数：
 ```yaml
-model:
-  llm_temperature: 0
-  max_tokens: 12000
-  timeout: 1000
+llm:
+  temperature: 0.1
+  max_tokens: 8192
+  timeout: 60
+```
+
+### 网络请求参数
+在 `config.yaml` 中可以调整网络请求参数：
+```yaml
+network:
+  request_timeout: 30  # 网页请求超时（秒）
+  video_request_timeout: 10  # 视频标题请求超时（秒）
 ```
 
 ## 注意事项

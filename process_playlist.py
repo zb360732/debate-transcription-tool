@@ -46,12 +46,13 @@ def setup_environment_from_config(config: Dict[str, Any]) -> None:
     if api_config.get('tavily_api_key'):
         os.environ['TAVILY_API_KEY'] = api_config['tavily_api_key']
 
-def get_playlist_videos(playlist_url: str) -> List[Dict[str, str]]:
+def get_playlist_videos(playlist_url: str, config: Dict[str, Any]) -> List[Dict[str, str]]:
     """
     通过解析网页HTML获取合集中的所有视频
     
     Args:
         playlist_url: 合集URL
+        config: 配置字典
         
     Returns:
         视频信息列表，每个包含title和url
@@ -59,19 +60,25 @@ def get_playlist_videos(playlist_url: str) -> List[Dict[str, str]]:
     print(f"🌐 解析合集页面: {playlist_url}")
     
     try:
-        # 设置请求头
+        # 从配置文件获取请求头
+        network_config = config.get('network', {})
+        headers_config = network_config.get('headers', {})
+        
         headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-            'Referer': 'https://www.bilibili.com/',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-            'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-            'Accept-Encoding': 'gzip, deflate, br',
-            'Connection': 'keep-alive',
-            'Upgrade-Insecure-Requests': '1',
+            'User-Agent': headers_config.get('user_agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'),
+            'Referer': headers_config.get('referer', 'https://www.bilibili.com/'),
+            'Accept': headers_config.get('accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8'),
+            'Accept-Language': headers_config.get('accept_language', 'zh-CN,zh;q=0.9,en;q=0.8'),
+            'Accept-Encoding': headers_config.get('accept_encoding', 'gzip, deflate, br'),
+            'Connection': headers_config.get('connection', 'keep-alive'),
+            'Upgrade-Insecure-Requests': headers_config.get('upgrade_insecure_requests', '1'),
         }
         
+        # 从配置文件获取超时时间
+        timeout = network_config.get('request_timeout', 30)
+        
         # 发送请求获取页面内容
-        response = requests.get(playlist_url, headers=headers, timeout=30)
+        response = requests.get(playlist_url, headers=headers, timeout=timeout)
         response.raise_for_status()
         
         html_content = response.text
@@ -100,7 +107,7 @@ def get_playlist_videos(playlist_url: str) -> List[Dict[str, str]]:
             # 尝试获取视频标题
             title = f"视频_{i:02d}_{video_id}"
             try:
-                title = get_video_title(video_url, headers)
+                title = get_video_title(video_url, headers, config)
             except Exception as e:
                 print(f"⚠️ 获取视频 {video_id} 标题失败: {e}")
             
@@ -127,12 +134,13 @@ def get_playlist_videos(playlist_url: str) -> List[Dict[str, str]]:
         print(f"❌ 解析失败: {e}")
         return []
 
-def get_video_title(video_url: str, headers: Dict[str, str]) -> str:
+def get_video_title(video_url: str, headers: Dict[str, str], config: Dict[str, Any]) -> str:
     """
     获取单个视频的标题
     """
     try:
-        response = requests.get(video_url, headers=headers, timeout=10)
+        timeout = config.get('network', {}).get('video_request_timeout', 10)
+        response = requests.get(video_url, headers=headers, timeout=timeout)
         response.raise_for_status()
         
         html_content = response.text
@@ -183,7 +191,7 @@ def safe_filename(filename: str) -> str:
     filename = filename.strip('._')  # 移除开头和结尾的点和下划线
     return filename[:100]  # 限制长度
 
-def download_video_audio(video_url: str, output_dir: Path) -> str:
+def download_video_audio(video_url: str, output_dir: Path, config: Dict[str, Any]) -> str:
     """
     下载视频并转换为音频
     
@@ -207,10 +215,15 @@ def download_video_audio(video_url: str, output_dir: Path) -> str:
         return str(latest_wav)
     
     try:
+        # 从配置文件获取下载参数
+        video_config = config.get('video', {})
+        download_config = video_config.get('download', {})
+        timeout = video_config.get('timeout', 600)
+        
         # 使用yt-dlp下载音频
         cmd = [
             "yt-dlp",
-            "-f", "bestaudio",
+            "-f", download_config.get('format', 'bestaudio'),
             "--extract-audio",
             "--audio-format", "wav",
             "--audio-quality", "0",
@@ -219,7 +232,7 @@ def download_video_audio(video_url: str, output_dir: Path) -> str:
         ]
         
         print(f"🔧 执行命令: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         
         if result.returncode == 0:
             print("✅ 视频下载成功")
@@ -244,7 +257,7 @@ def download_video_audio(video_url: str, output_dir: Path) -> str:
         print(f"❌ 下载出错: {e}")
         return None
 
-def transcribe_audio(audio_file: str, output_dir: Path) -> Dict[str, Any]:
+def transcribe_audio(audio_file: str, output_dir: Path, config: Dict[str, Any]) -> Dict[str, Any]:
     """
     使用FunASR转录音频
     
@@ -260,6 +273,12 @@ def transcribe_audio(audio_file: str, output_dir: Path) -> Dict[str, Any]:
     try:
         from funasr import AutoModel
         
+        # 从配置文件获取ASR参数
+        asr_config = config.get('asr', {})
+        device = asr_config.get('device', 'cuda:0')
+        batch_size_s = asr_config.get('batch_size_s', 300)
+        hotword = asr_config.get('hotword', '新国辩')
+        
         # 加载带说话人分离的模型
         model = AutoModel(
             model="paraformer-zh", 
@@ -270,14 +289,14 @@ def transcribe_audio(audio_file: str, output_dir: Path) -> Dict[str, Any]:
             punc_model_revision="v2.0.4",
             spk_model="cam++", 
             spk_model_revision="v2.0.2",
-            device="cuda:2",
+            device=device,
         )
         
         # 进行转录
         res = model.generate(
             input=audio_file,
-            batch_size_s=300,
-            hotword='新国辩'
+            batch_size_s=batch_size_s,
+            hotword=hotword
         )
         
         # 保存原始转录结果
@@ -350,7 +369,7 @@ def merge_consecutive_speakers(sentence_info: List[Dict[str, Any]], min_duration
     
     return merged
 
-def process_speaker_merging(transcription_result: Dict[str, Any], output_dir: Path) -> None:
+def process_speaker_merging(transcription_result: Dict[str, Any], output_dir: Path, config: Dict[str, Any]) -> None:
     """
     处理说话人合并
     """
@@ -365,8 +384,14 @@ def process_speaker_merging(transcription_result: Dict[str, Any], output_dir: Pa
     
     print(f"📊 原始句子数量: {len(sentence_info)}")
     
-    # 合并连续说话人，只保留60-300秒的对话
-    merged_speakers = merge_consecutive_speakers(sentence_info, min_duration=50.0, max_duration=300.0)
+    # 从配置文件获取说话人合并参数
+    asr_config = config.get('asr', {})
+    speaker_config = asr_config.get('speaker_merging', {})
+    min_duration = speaker_config.get('min_duration', 50.0)
+    max_duration = speaker_config.get('max_duration', 300.0)
+    
+    # 合并连续说话人，只保留指定时长范围的对话
+    merged_speakers = merge_consecutive_speakers(sentence_info, min_duration=min_duration, max_duration=max_duration)
     
     print(f"📊 合并后对话数量: {len(merged_speakers)}")
     
@@ -416,7 +441,7 @@ def process_speaker_merging(transcription_result: Dict[str, Any], output_dir: Pa
     print("✅ 处理完成!")
 
 
-def download_all_audios(videos: List[Dict[str, str]], base_output_dir: Path) -> List[Dict[str, str]]:
+def download_all_audios(videos: List[Dict[str, str]], base_output_dir: Path, config: Dict[str, Any]) -> List[Dict[str, str]]:
     """
     第一阶段：下载所有视频的音频
     """
@@ -438,7 +463,7 @@ def download_all_audios(videos: List[Dict[str, str]], base_output_dir: Path) -> 
         video_dir.mkdir(parents=True, exist_ok=True)
         
         # 下载音频
-        audio_file = download_video_audio(url, video_dir)
+        audio_file = download_video_audio(url, video_dir, config)
         if audio_file:
             downloaded_videos.append({
                 **video_info,
@@ -454,15 +479,16 @@ def download_all_audios(videos: List[Dict[str, str]], base_output_dir: Path) -> 
         
         # 添加延迟，避免请求过于频繁
         if i < len(videos):
-            print("⏳ 等待3秒...")
-            time.sleep(3)
+            delay = config.get('misc', {}).get('download_delay', 3)
+            print(f"⏳ 等待{delay}秒...")
+            time.sleep(delay)
         
         print()
     
     print(f"📥 下载阶段完成! 成功下载 {success_count}/{len(videos)} 个音频")
     return downloaded_videos
 
-def transcribe_all_audios(downloaded_videos: List[Dict[str, str]]) -> None:
+def transcribe_all_audios(downloaded_videos: List[Dict[str, str]], config: Dict[str, Any]) -> None:
     """
     第二阶段：转录所有音频
     """
@@ -479,10 +505,10 @@ def transcribe_all_audios(downloaded_videos: List[Dict[str, str]]) -> None:
         
         try:
             # 转录音频
-            transcription_result = transcribe_audio(audio_file, video_dir)
+            transcription_result = transcribe_audio(audio_file, video_dir, config)
             if transcription_result:
                 # 处理说话人合并
-                process_speaker_merging(transcription_result, video_dir)
+                process_speaker_merging(transcription_result, video_dir, config)
                 success_count += 1
                 print(f"✅ 音频 {i} 转录成功")
             else:
@@ -513,27 +539,30 @@ def main():
     playlist_url = "https://www.bilibili.com/video/BV15M411t7zS/?vd_source=f887b960344295d58c371488afcc2338"
     
     # 获取合集视频列表
-    videos = get_playlist_videos(playlist_url)
+    videos = get_playlist_videos(playlist_url, config)
     if not videos:
         print("❌ 无法获取合集视频列表")
         return
     
     # 设置输出目录
-    base_output_dir = Path("/root/data/code/debate_data_process/outputs/playlist")
+    output_config = config.get('output', {})
+    root_dir = output_config.get('root_dir', './outputs')
+    playlist_dir = output_config.get('playlist_dir', 'playlist')
+    base_output_dir = Path(root_dir) / playlist_dir
     base_output_dir.mkdir(parents=True, exist_ok=True)
     
     print(f"📁 基础输出目录: {base_output_dir}")
     print(f"📊 共需处理 {len(videos)} 个视频\n")
     
     # 第一阶段：下载所有音频
-    downloaded_videos = download_all_audios(videos, base_output_dir)
+    downloaded_videos = download_all_audios(videos, base_output_dir, config)
     
     if not downloaded_videos:
         print("❌ 没有成功下载任何音频文件")
         return
     
     # 第二阶段：转录所有音频
-    transcribe_all_audios(downloaded_videos)
+    transcribe_all_audios(downloaded_videos, config)
     
     print(f"\n🎉 批量处理完成!")
     print(f"📊 总计: {len(videos)} 个视频")
