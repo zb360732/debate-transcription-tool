@@ -34,7 +34,6 @@ pip install yt-dlp funasr openai pyyaml requests
    api:
      ai:
        api_key: "YOUR_API_KEY_HERE"  # 替换为你的API密钥
-     tavily_api_key: "YOUR_TAVILY_API_KEY_HERE"  # 替换为你的Tavily API密钥
    ```
 
 2. 根据你的GPU配置调整设备设置：

@@ -42,9 +42,6 @@ def setup_environment_from_config(config: Dict[str, Any]) -> None:
     if ai_config.get('model_name'):
         os.environ['AI_MODEL_NAME'] = ai_config['model_name']
     
-    # 设置Tavily API Key
-    if api_config.get('tavily_api_key'):
-        os.environ['TAVILY_API_KEY'] = api_config['tavily_api_key']
 
 def get_playlist_videos(playlist_url: str, config: Dict[str, Any]) -> List[Dict[str, str]]:
     """
