@@ -64,6 +64,28 @@ python process_playlist.py
 - 使用FunASR进行语音转录和说话人分离
 - 按时长筛选对话片段（默认50-300秒）
 
+### 音视频下载选项
+
+在 `config.yaml` 中可以配置下载格式：
+
+```yaml
+video:
+  download:
+    format: "bv*+ba/b"  # 最佳视频+音频（默认）
+    # 其他选项：
+    # "bestaudio"        # 只下载音频
+    # "bestvideo"        # 只下载视频
+    # "best"             # 最佳质量（视频+音频）
+    # "worst"            # 最低质量
+    # "bv*+ba/b"         # 最佳视频+最佳音频
+```
+
+**常用格式说明**：
+- `bestaudio` - 只下载音频，文件更小，适合转录
+- `bestvideo` - 只下载视频，包含画面
+- `bv*+ba/b` - 最佳视频+最佳音频，质量最高但文件最大
+- `best` - 自动选择最佳格式
+
 ### 2. 清洗转录文本
 
 ```bash
@@ -121,6 +143,22 @@ asr:
   batch_size_s: 300  # 批处理大小（秒）
   hotword: "新国辩"  # 热词
 ```
+
+### 视频下载参数
+在 `config.yaml` 中可以调整视频下载参数：
+```yaml
+video:
+  download:
+    format: "bestaudio"  # 下载格式
+    output_dir: "./downloads"  # 输出目录
+  timeout: 600  # 下载超时时间（秒）
+```
+
+**下载格式选项**：
+- `bestaudio` - 只下载音频（推荐用于转录）
+- `bestvideo` - 只下载视频
+- `best` - 最佳质量（自动选择）
+- `bv*+ba/b` - 最佳视频+最佳音频
 
 ## 注意事项
 
