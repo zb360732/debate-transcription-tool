@@ -1,0 +1,119 @@
+# 辩论赛转录处理工具
+
+一个用于处理B站辩论赛视频的自动化工具，支持视频下载、语音转录、说话人分离和文本清洗。
+
+## 功能特性
+
+- 🎥 **视频下载**: 自动下载B站合集视频
+- 🎤 **语音转录**: 使用FunASR进行高精度语音识别
+- 👥 **说话人分离**: 自动识别和分离不同说话人
+- 🧹 **文本清洗**: 使用LLM将转录文本清洗成标准辩论格式
+- 📊 **数据筛选**: 支持按时长筛选对话片段
+- 🔄 **批量处理**: 支持批量处理多个视频
+
+## 文件结构
+
+```
+debate_transcription_tool/
+├── process_playlist.py    # 主处理脚本 - 下载和转录
+├── clean_transcription.py # 文本清洗脚本
+├── config.yaml           # 配置文件
+└── README.md             # 说明文档
+```
+
+## 安装依赖
+
+```bash
+pip install yt-dlp funasr openai pyyaml requests
+```
+
+## 配置说明
+
+1. 复制 `config.yaml` 并修改其中的API密钥：
+   ```yaml
+   api:
+     ai:
+       api_key: "YOUR_API_KEY_HERE"  # 替换为你的API密钥
+     tavily_api_key: "YOUR_TAVILY_API_KEY_HERE"  # 替换为你的Tavily API密钥
+   ```
+
+2. 根据你的GPU配置调整设备设置：
+   ```yaml
+   model:
+     device: "cuda:0"  # 根据你的GPU配置调整
+   ```
+
+## 使用方法
+
+### 1. 下载和转录视频
+
+```bash
+python process_playlist.py
+```
+
+这个脚本会：
+- 解析B站合集页面获取视频列表
+- 下载每个视频的音频文件
+- 使用FunASR进行语音转录和说话人分离
+- 按时长筛选对话片段（默认50-300秒）
+
+### 2. 清洗转录文本
+
+```bash
+python clean_transcription.py
+```
+
+这个脚本会：
+- 读取转录结果文件
+- 使用LLM将转录文本清洗成标准八段格式
+- 输出清洗后的文本和JSON文件
+
+## 输出格式
+
+### 转录输出
+- `merged_speakers.json`: 结构化的说话人分离结果
+- `merged_speakers.txt`: 人类可读的转录文本
+
+### 清洗输出
+- `*.txt`: 清洗后的标准八段格式文本
+- `*.json`: 结构化的清洗结果
+
+## 配置参数
+
+### 筛选阈值
+在 `process_playlist.py` 中可以调整对话筛选的时长阈值：
+```python
+# 合并连续说话人，只保留指定时长范围的对话
+merged_speakers = merge_consecutive_speakers(sentence_info, min_duration=50.0, max_duration=300.0)
+```
+
+### LLM参数
+在 `config.yaml` 中可以调整LLM的参数：
+```yaml
+model:
+  llm_temperature: 0
+  max_tokens: 12000
+  timeout: 1000
+```
+
+## 注意事项
+
+1. **API密钥**: 请确保在配置文件中设置正确的API密钥
+2. **GPU内存**: FunASR需要较大的GPU内存，建议使用8GB以上的GPU
+3. **网络连接**: 需要稳定的网络连接来下载视频和调用API
+4. **存储空间**: 确保有足够的存储空间保存音频和转录文件
+
+## 系统要求
+
+- Python 3.8+
+- CUDA支持的GPU（推荐）
+- 至少8GB内存
+- 稳定的网络连接
+
+## 许可证
+
+MIT License
+
+## 贡献
+
+欢迎提交Issue和Pull Request来改进这个工具。

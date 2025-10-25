@@ -1,0 +1,116 @@
+# 辩论赛转录处理工具配置文件
+# =====================================
+
+# 任务配置
+task:
+  # 比赛描述（用于搜索和命名）
+  query: "第十一届 新国辩 初赛 C组 第二场 南京大学 vs 悉尼大学"
+  
+  # 辩题
+  title: "企业'第一学历歧视' 合理_不合理"
+  
+  # 视频URL（可选，如果不提供会自动搜索）
+  url: "https://www.bilibili.com/video/BV15M411t7zS/?vd_source=f887b960344295d58c371488afcc2338"
+
+# API 配置
+api:
+  # 通用AI接口配置
+  ai:
+    base_url: "https://api.deepseek.com"  # AI服务的基础URL
+    api_key: "YOUR_API_KEY_HERE"  # 请替换为你的API密钥
+    model_name: "deepseek-reasoner"  # 模型名称
+  
+  # Tavily API Key
+  tavily_api_key: "YOUR_TAVILY_API_KEY_HERE"
+
+# 视频配置
+video:
+  # 默认视频URL
+  default_url: "https://www.bilibili.com/video/BV15M411t7zS/?vd_source=f887b960344295d58c371488afcc2338"
+  
+  # 视频下载配置
+  download:
+    format: "bv*+ba/b"  # 最佳视频+音频
+    output_dir: "./downloads"
+
+# 模型配置
+model:
+  # LLM参数配置
+  llm_temperature: 0
+  max_tokens: 12000
+  top_p: 1.0
+  frequency_penalty: 0.0
+  presence_penalty: 0.0
+  timeout: 1000  # 请求超时时间（秒）
+  
+  # 语音识别配置
+  asr:
+    backend: "auto"  # auto, modelscope, whisper
+    whisper_model: "large-v3"
+    whisper_compute_type: "int8"
+    
+    # ModelScope配置
+    modelscope:
+      asr_model: "damo/speech_fsmn_vad_zh-cn-16k-common-pytorch"
+      sd_model: "damo/speech_diarization_common"
+  
+  # GPU配置
+  device: "cuda:0"  # 使用cuda0卡（请根据你的GPU配置调整）
+
+# 输出配置
+output:
+  # 输出根目录
+  root_dir: "./outputs"
+  
+  # 子目录
+  raw_dir: "raw"           # 原始转写文件
+  cleaned_dir: "cleaned_scores"  # 整理后的文件
+  
+  # 文件命名
+  file_naming:
+    # 是否在文件名中去掉空格
+    remove_spaces: true
+    # 文件名分隔符
+    separator: "_"
+
+# 搜索配置
+search:
+  # Tavily搜索配置
+  tavily:
+    max_results: 6
+    timeout: 30
+  
+  # 网页抓取配置
+  web_scraping:
+    timeout: 30
+    max_html_size: 150000
+    user_agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
+
+# 音频处理配置
+audio:
+  # 音频格式转换
+  sample_rate: 16000
+  channels: 1
+  format: "wav"
+  
+  # VAD配置
+  vad:
+    min_silence_duration_ms: 500
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/debate_agent.log"
+
+# 其他配置
+misc:
+  # 是否启用详细输出
+  verbose: true
+  
+  # 重试配置
+  max_retries: 3
+  retry_delay: 1
+  
+  # 临时文件清理
+  cleanup_temp_files: true
